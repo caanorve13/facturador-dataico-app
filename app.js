@@ -9,10 +9,24 @@ let ocupado = false;
 
 /* ---------- Clave de acceso ---------- */
 function clave() { return localStorage.getItem('fx_clave') || ''; }
-(function leerEnlace() {                       // enlace de conexión: …/#k=CLAVE (el # no viaja a ningún servidor)
+/* Enlace de conexión …/#k=CLAVE. La clave se queda también en la dirección (#), que el navegador no envía a ningún
+   servidor: así, al guardar la página como marcador o instalarla en el inicio, el ícono ya lleva la clave. */
+(function leerEnlace() {
   const m = location.hash.match(/[#&]k=([^&]+)/);
-  if (m) { localStorage.setItem('fx_clave', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
+  if (m) localStorage.setItem('fx_clave', decodeURIComponent(m[1]));
 })();
+function fijarEnUrl() {
+  const k = clave();
+  if (!k) return;
+  history.replaceState(null, '', location.pathname + '#k=' + encodeURIComponent(k));
+  // Manifiesto con la clave en start_url: «Instalar app / Agregar a inicio» abre siempre ya conectada.
+  const base = location.origin + location.pathname;
+  const m = {name: 'Facturador', short_name: 'Facturador', display: 'standalone', orientation: 'portrait',
+    background_color: '#F6F7F4', theme_color: '#F6F7F4', scope: base, start_url: base + '#k=' + encodeURIComponent(k),
+    icons: [192, 512].map(n => ({src: `${base}icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable'}))};
+  const enlace = document.querySelector('link[rel=manifest]');
+  if (enlace) enlace.href = URL.createObjectURL(new Blob([JSON.stringify(m)], {type: 'application/manifest+json'}));
+}
 
 async function gh(ruta, opciones = {}) {
   const r = await fetch(API + ruta, {...opciones, headers: {
@@ -31,7 +45,7 @@ function ir(id) {
 function aviso(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('ver'); setTimeout(() => t.classList.remove('ver'), 2600); }
 function fallo(msg, ayuda) { $('e-msg').textContent = msg; $('e-ayuda').textContent = ayuda || ''; ocupado = false; ir('v-error'); }
 function manejar(e) {
-  if (e.sinAcceso) { localStorage.removeItem('fx_clave'); return conectar('Tu clave no sirve o venció. Conecta de nuevo.'); }
+  if (e.sinAcceso) { localStorage.removeItem('fx_clave'); history.replaceState(null, '', location.pathname); return conectar('Tu clave no sirve o venció. Conecta de nuevo.'); }
   fallo('No pude hablar con GitHub.', 'Revisa tu conexión a internet e inténtalo de nuevo.');
 }
 
@@ -49,7 +63,7 @@ $('b-conectar').onclick = async () => {
     const r = await gh('/repos/' + REPO);
     const j = await r.json();
     if (!r.ok || !(j.permissions && j.permissions.push)) throw new Error('permisos');
-    $('c-clave').value = ''; ir('v-inicio');
+    $('c-clave').value = ''; fijarEnUrl(); ir('v-inicio');
   } catch (e) {
     localStorage.removeItem('fx_clave');
     conectar('Esa clave no tiene acceso al Facturador. Revisa que la copiaste completa.');
@@ -127,7 +141,8 @@ function resumen(nombre, j) {
 }
 $('b-otro').onclick = () => ir('v-inicio');
 $('b-nuevo').onclick = () => ir('v-inicio');
-$('b-error').onclick = () => ir(clave() ? 'v-inicio' : 'v-conectar');
+$('b-error').onclick = () => fijarEnUrl();
+ir(clave() ? 'v-inicio' : 'v-conectar');
 
 /* ---------- Crear ---------- */
 $('b-crear').onclick = async () => {
@@ -170,7 +185,7 @@ $('b-compartir').onclick = () => {
   $('c-txt').textContent = url ? 'Ábrelo en el otro celular y queda conectado.' : 'Primero conecta este celular.';
 };
 $('c-cerrar').onclick = () => dlg.close();
-$('c-salir').onclick = () => { localStorage.removeItem('fx_clave'); dlg.close(); conectar(); };
+$('c-salir').onclick = () => { localStorage.removeItem('fx_clave'); history.replaceState(null, '', location.pathname); dlg.close(); conectar(); };
 $('c-copiar').onclick = async () => {
   const url = $('c-enlace').value;
   if (navigator.share) { try { await navigator.share({title: 'Facturador', url}); return; } catch (e) {} }
@@ -194,4 +209,5 @@ vigila();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ---------- Arranque ---------- */
+fijarEnUrl();
 ir(clave() ? 'v-inicio' : 'v-conectar');
