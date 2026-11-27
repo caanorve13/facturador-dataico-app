@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F7F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1210" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Facturador">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Facturador</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><img src="logo.svg" alt="" width="28" height="28"><span>Facturador</span></div>
+  <div class="derecha">
+    <button class="compartir" id="b-compartir" aria-label="Compartir enlace">Compartir</button>
+    <div class="estado-app" id="chip"><i></i><span>Conectado a GitHub</span></div>
+  </div>
+</header>
+
+<main>
+  <!-- 0. Conectar (primera vez en cada celular) -->
+  <section class="vista" id="v-conectar" aria-labelledby="t-conectar">
+    <svg class="visto" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="42" width="52" height="38" rx="9" stroke="var(--tinta)" stroke-width="5"/><path d="M34 42V32a14 14 0 0 1 28 0v10" stroke="var(--pasto)" stroke-width="5"/></svg>
+    <h2 id="t-conectar">Conecta este celular</h2>
+    <p class="sub">Pega la clave de acceso que te compartieron o abre el enlace de conexión.</p>
+    <input class="clave" id="c-clave" type="password" placeholder="Clave de acceso" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="error" id="c-error" hidden></p>
+    <div class="acciones"><button class="primario" id="b-conectar">Conectar</button></div>
+    <details class="nota"><summary>Soy quien administra el Facturador y no tengo la clave</summary>
+      <ol class="pasos"><li>Abre <a class="enlace-ayuda" href="https://github.com/settings/personal-access-tokens/new?name=Facturador&description=Facturador%20Dataico&expires_in=365" target="_blank" rel="noopener">este enlace de GitHub</a>.</li>
+      <li>En «Repository access» elige <b>Only select repositories</b> y marca <b>facturador-dataico</b>.</li>
+      <li>En «Repository permissions» pon <b>Contents</b> y <b>Actions</b> en <b>Read and write</b>.</li>
+      <li>Crea la clave, cópiala y pégala arriba.</li></ol></details>
+  </section>
+
+  <!-- 1. Inicio: soltar el archivo -->
+  <section class="vista activa" id="v-inicio" aria-labelledby="t-inicio">
+    <label class="soltar" id="soltar" tabindex="0">
+      <input type="file" id="archivo" accept=".xlsx" hidden>
+      <svg class="logo" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="hoja" stroke-width="4.5">
+          <path pathLength="1" d="M28 30H60L74 44V80a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6Z"/>
+          <path pathLength="1" d="M60 30V44H74"/>
+          <path pathLength="1" d="M32 62H64M32 72H52" class="renglones"/>
+        </g>
+        <g class="flecha" stroke-width="5"><path pathLength="1" d="M48 54V12M36 24L48 12L60 24"/></g>
+        <g class="chispas"><circle cx="22" cy="22" r="2.2"/><circle cx="74" cy="24" r="2.2"/><circle cx="66" cy="8" r="1.8"/></g>
+      </svg>
+      <h1 id="t-inicio">Suelta aquí el Excel del día</h1>
+      <p>o <span class="enlace">elige un archivo</span> de tu computador</p>
+    </label>
+    <p class="nota">Las facturas se crean como borrador. Nada se envía a la DIAN hasta que tú lo hagas en Dataico.</p>
+  </section>
+
+  <!-- Leyendo -->
+  <section class="vista" id="v-leyendo" aria-live="polite">
+    <svg class="spin" viewBox="0 0 44 44" width="56" height="56" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--pasto)" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="66"/></svg>
+    <h2 id="l-txt" style="margin-top:22px;font-size:26px">Leyendo el archivo…</h2>
+    <p class="sub">Esto toma entre 20 y 40 segundos.</p>
+  </section>
+
+  <!-- 2. Resumen -->
+  <section class="vista" id="v-resumen" aria-labelledby="t-resumen">
+    <p class="archivo" id="r-archivo"></p>
+    <p class="fecha-fact" id="r-fecha"></p>
+    <h2 id="t-resumen"><span id="r-n" class="num">0</span> facturas listas</h2>
+    <p class="total"><span id="r-total">$0</span></p>
+    <ul class="chips" id="r-chips"></ul>
+    <div class="avisos" id="r-avisos"></div>
+    <div class="tabla-caja"><table class="tabla"><thead><tr><th>Factura</th><th>Productos</th><th class="der">Total</th></tr></thead><tbody id="r-filas"></tbody></table></div>
+    <div class="acciones">
+      <button class="secundario" id="b-otro">Elegir otro archivo</button>
+      <button class="primario" id="b-crear">Crear borradores</button>
+    </div>
+  </section>
+
+  <!-- 3. Progreso -->
+  <section class="vista" id="v-progreso" aria-labelledby="t-progreso">
+    <div class="anillo"><svg viewBox="0 0 120 120"><circle class="pista" cx="60" cy="60" r="52"/><circle class="avance" id="p-anillo" cx="60" cy="60" r="52" pathLength="1"/></svg><div id="p-pct">0%</div></div>
+    <h2 id="t-progreso">Creando borradores en Dataico</h2>
+    <p class="sub" id="p-cuenta">Preparando…</p>
+    <ol class="registro" id="p-log" aria-label="Facturas creadas"></ol>
+  </section>
+
+  <!-- 4. Listo -->
+  <section class="vista" id="v-fin" aria-labelledby="t-fin">
+    <svg class="visto" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="48" cy="48" r="38" pathLength="1"/><path pathLength="1" d="M31 49L43 61L66 36"/></svg>
+    <h2 id="t-fin"><span id="f-n">0</span> borradores creados</h2>
+    <p class="sub" id="f-rango"></p>
+    <p class="nota">Revísalos y envíalos a la DIAN desde Dataico.</p>
+    <div class="acciones">
+      <button class="secundario" id="b-nuevo">Subir otro archivo</button>
+      <a class="primario" href="https://app.dataico.com" target="_blank" rel="noopener">Abrir Dataico</a>
+    </div>
+  </section>
+
+  <!-- Error -->
+  <section class="vista" id="v-error" aria-labelledby="t-error">
+    <h2 id="t-error">Algo salió mal</h2>
+    <p class="error" id="e-msg"></p>
+    <p class="nota" id="e-ayuda"></p>
+    <div class="acciones"><button class="secundario" id="b-error">Volver al inicio</button></div>
+  </section>
+</main>
+<dialog id="d-compartir"><h3>Enlace de conexión</h3>
+  <p class="sub" id="c-txt">Cargando…</p><input id="c-enlace" readonly>
+  <p class="nota">Este enlace conecta otro celular sin pedir la clave. Quien lo tenga puede crear borradores: compártelo solo con quien deba usarlo. Luego, en el celular, elige «Agregar a pantalla de inicio».</p>
+  <div class="acciones"><button class="secundario" id="c-salir">Desconectar</button><button class="secundario" id="c-cerrar">Cerrar</button><button class="primario" id="c-copiar">Copiar enlace</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
