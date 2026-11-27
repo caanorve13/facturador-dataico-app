@@ -26,7 +26,6 @@ async function gh(ruta, opciones = {}) {
 function ir(id) {
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('activa', v.id === id));
   window.scrollTo({top: 0});
-  document.body.classList.toggle('bloqueado', id === 'v-candado');
   const chip = $('chip').lastElementChild; chip.textContent = clave() ? 'Conectado a GitHub' : 'Sin conectar';
 }
 function aviso(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('ver'); setTimeout(() => t.classList.remove('ver'), 2600); }
@@ -194,18 +193,5 @@ async function vigila() {
 vigila();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-/* ---------- Candado (solo tapa la pantalla de este celular; no protege el acceso a GitHub) ---------- */
-const HUELLA = '237472222c081b86463ded8baee55b1db67d5bdcb3d7d89286c184fff22a352b';
-async function huella(t) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim().toUpperCase()));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
-function entrar() { sessionStorage.setItem('fx_abierto', '1'); ir(clave() ? 'v-inicio' : 'v-conectar'); }
-$('f-candado').addEventListener('submit', async e => {
-  e.preventDefault();
-  if (await huella($('k-candado').value) === HUELLA) { $('k-candado').value = ''; $('k-error').hidden = true; entrar(); }
-  else { $('k-error').hidden = false; $('k-candado').value = ''; $('k-candado').focus(); }
-});
-
 /* ---------- Arranque ---------- */
-if (sessionStorage.getItem('fx_abierto')) entrar(); else { ir('v-candado'); $('k-candado').focus(); }
+ir(clave() ? 'v-inicio' : 'v-conectar');
