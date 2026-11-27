@@ -118,3 +118,8 @@ body{padding-bottom:env(safe-area-inset-bottom);min-height:100dvh}
 .pasos{text-align:left;max-width:420px;margin:22px auto 0;color:var(--tinta-2);font-size:14px;padding-left:20px}
 .spin{animation:gira .9s linear infinite;transform-origin:center}@keyframes gira{to{transform:rotate(360deg)}}
 details.nota summary{cursor:pointer;color:var(--tinta-2)}
+
+body.bloqueado .derecha{visibility:hidden}
+#k-candado{text-align:center;letter-spacing:.3em;text-transform:uppercase}
+#k-candado::placeholder{letter-spacing:normal;text-transform:none}
+#f-candado .error{text-align:center}
