@@ -26,6 +26,7 @@ async function gh(ruta, opciones = {}) {
 function ir(id) {
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('activa', v.id === id));
   window.scrollTo({top: 0});
+  const chip = $('chip').lastElementChild; chip.textContent = clave() ? 'Conectado a GitHub' : 'Sin conectar';
 }
 function aviso(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('ver'); setTimeout(() => t.classList.remove('ver'), 2600); }
 function fallo(msg, ayuda) { $('e-msg').textContent = msg; $('e-ayuda').textContent = ayuda || ''; ocupado = false; ir('v-error'); }
